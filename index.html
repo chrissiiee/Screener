@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Value Screener</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0b0e14;color:#d4dced;font-family:'Helvetica Neue',sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;}
+h1{font-size:22px;font-weight:700;color:#00e5a0;letter-spacing:-0.5px;margin-bottom:6px;text-align:center;}
+p{font-size:13px;color:#5a6a82;margin-bottom:32px;text-align:center;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:360px;}
+a{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#131720;border:1px solid #232c3d;border-radius:12px;padding:20px 14px;text-decoration:none;transition:border-color .2s;}
+a:hover,a:active{border-color:#00e5a0;}
+.flag{font-size:26px;margin-bottom:8px;}
+.title{font-size:13px;font-weight:700;color:#d4dced;margin-bottom:4px;}
+.desc{font-size:10px;color:#5a6a82;text-align:center;line-height:1.4;}
+.diag{grid-column:1/-1;background:transparent;border-color:#232c3d;}
+.diag .title{color:#5a6a82;}
+</style>
+</head>
+<body>
+<h1>Global Value Screener</h1>
+<p>Welches Dashboard möchtest du öffnen?</p>
+<div class="grid">
+  <a href="screener-1.html">
+    <div class="flag">🇺🇸🇪🇺</div>
+    <div class="title">Dashboard 1</div>
+    <div class="desc">USA Large Caps<br>Europa · Schweiz · Japan</div>
+  </a>
+  <a href="screener-2.html">
+    <div class="flag">🇺🇸📈</div>
+    <div class="title">Dashboard 2</div>
+    <div class="desc">USA Mid Caps<br>Tech · Finance · Health</div>
+  </a>
+  <a href="screener-3.html">
+    <div class="flag">🇯🇵🇨🇳🇰🇷</div>
+    <div class="title">Dashboard 3</div>
+    <div class="desc">Japan · China · Korea<br>Australien · Indien</div>
+  </a>
+  <a href="screener-4.html">
+    <div class="flag">🥇🌎</div>
+    <div class="title">Dashboard 4</div>
+    <div class="desc">Rohstoffe · Brasilien<br>REITs · Cleantech</div>
+  </a>
+  <a href="diagnose.html" class="diag">
+    <div class="title">🔍 Diagnose-Tool</div>
+    <div class="desc">Finnhub API testen</div>
+  </a>
+</div>
+</body>
+</html>

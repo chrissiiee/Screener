@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finnhub Diagnose</title>
+<style>
+body{background:#0b0e14;color:#d4dced;font-family:'Courier New',monospace;font-size:12px;padding:16px;}
+h2{color:#00e5a0;margin-bottom:12px;font-size:18px;}
+.row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+input{background:#1a2030;border:1px solid #232c3d;color:#d4dced;padding:8px 10px;border-radius:4px;font-family:monospace;font-size:13px;width:110px;}
+button{background:#00e5a0;color:#000;border:none;padding:8px 16px;border-radius:4px;font-weight:700;font-size:12px;cursor:pointer;}
+#log{background:#0d1117;border:1px solid #232c3d;border-radius:4px;padding:12px;height:72vh;overflow-y:auto;line-height:1.9;}
+.g{color:#00e5a0;}.r{color:#ff4757;}.y{color:#ffb800;}.b{color:#0099ff;}.m{color:#5a6a82;}
+</style>
+</head>
+<body>
+<h2>Finnhub Diagnose</h2>
+<div class="row">
+  <input id="sym" value="AAPL" placeholder="Ticker">
+  <button onclick="run()">TESTEN</button>
+</div>
+<div id="log"><span class="m">Ticker eingeben und TESTEN tippen...</span></div>
+<script>
+const KEY = 'd77tl11r01qsamsi59v0d77tl11r01qsamsi59vg';
+const log = document.getElementById('log');
+function w(msg,cls){log.innerHTML+='<div class="'+(cls||'')+'">'+msg+'</div>';log.scrollTop=log.scrollHeight;}
+function sep(t){w('');w('--- '+t+' ---','y');}
+
+async function get(ep){
+  const r=await fetch('https://finnhub.io/api/v1/'+ep+'&token='+KEY);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+async function run(){
+  log.innerHTML='';
+  const sym=document.getElementById('sym').value.trim().toUpperCase();
+  w('Diagnose: '+sym,'b');
+
+  sep('QUOTE');
+  try{
+    const q=await get('quote?symbol='+sym);
+    w('Kurs aktuell (c): '+q.c, q.c?'g':'r');
+    w('Kurs gestern (pc): '+q.pc, q.pc?'g':'r');
+    if(!q.c) w('Kein Kurs - Symbol ungueltig?','r');
+  }catch(e){w('Fehler: '+e.message,'r');}
+
+  sep('METRICS');
+  try{
+    const met=await get('stock/metric?symbol='+sym+'&metric=all');
+    const m=met.metric||{};
+    const keys=Object.keys(m).sort();
+    w('Felder gesamt: '+keys.length,'b');
+
+    sep('PE / BEWERTUNG');
+    ['peNormalizedAnnual','peTTM','pe5Y','forwardPE','pbAnnual','pbQuarterly','psAnnual','psTTM','evEbitdaAnnual','pegRatio'].forEach(k=>{
+      w(k+': '+m[k], m[k]!=null?'g':'r');
+    });
+
+    sep('EPS / GEWINNWACHSTUM (fuer PEG-Berechnung)');
+    keys.filter(k=>k.toLowerCase().includes('eps')||k.toLowerCase().includes('growth')||k.toLowerCase().includes('revenue')).forEach(k=>{
+      const v=m[k];
+      w(k+': '+v, v!=null&&v!=0?'g':'m');
+    });
+
+    sep('52W / MOMENTUM');
+    ['52WeekHigh','52WeekLow','52WeekHighDate','52WeekLowDate','rsi14','beta'].forEach(k=>{
+      w(k+': '+m[k], m[k]!=null?'g':'r');
+    });
+
+    sep('VERSCHULDUNG');
+    keys.filter(k=>k.toLowerCase().includes('debt')||k.toLowerCase().includes('equity')||k.toLowerCase().includes('current')||k.toLowerCase().includes('ebitda')).forEach(k=>{
+      const v=m[k];
+      w(k+': '+v, v!=null&&v!=0?'g':'m');
+    });
+
+    sep('PEG BERECHNUNG (gleiche Logik wie Screener)');
+    const pe = m['peNormalizedAnnual']||m['peTTM']||null;
+    const eg3y = m['epsGrowth3Y'];
+    const eg5y = m['epsGrowth5Y'];
+    const egTTM = m['epsGrowthTTMYoy'];
+    const egQ = m['epsGrowthQuarterlyYoy'];
+    const revG5 = m['revenueGrowth5Y'];
+    const revGTTM = m['revenueGrowthTTMYoy'];
+    const ebitG = m['ebitdaCagr5Y'];
+    w('KGV (pe): '+pe, pe?'g':'r');
+    w('epsGrowth3Y: '+eg3y, eg3y?'g':'r');
+    w('epsGrowth5Y: '+eg5y, eg5y?'g':'r');
+    w('epsGrowthTTMYoy: '+egTTM, egTTM?'g':'r');
+    w('epsGrowthQuarterlyYoy: '+egQ, egQ?'g':'r');
+    w('revenueGrowth5Y: '+revG5, revG5?'g':'r');
+    w('revenueGrowthTTMYoy: '+revGTTM, revGTTM?'g':'r');
+    w('ebitdaCagr5Y: '+ebitG, ebitG?'g':'r');
+    // Gleiche Logik wie Screener: Durchschnitt 3J+5J wenn beide vorhanden
+    let growth = null;
+    let growthLabel = '';
+    if(eg5y!=null&&eg5y>1&&eg5y<150&&eg3y!=null&&eg3y>1&&eg3y<150){
+      growth = (eg5y+eg3y)/2;
+      growthLabel = 'Durchschnitt 3J+5J: ('+eg5y.toFixed(1)+'+'+eg3y.toFixed(1)+')/2';
+    } else {
+      const candidates = [
+        {v:eg5y,l:'epsGrowth5Y'},{v:eg3y,l:'epsGrowth3Y'},
+        {v:egTTM,l:'epsGrowthTTMYoy'},{v:egQ,l:'epsGrowthQuarterlyYoy'},
+        {v:revG5,l:'revenueGrowth5Y'},{v:revGTTM,l:'revenueGrowthTTMYoy'},
+        {v:ebitG,l:'ebitdaCagr5Y'}
+      ];
+      const best = candidates.find(c=>c.v!=null&&c.v>1&&c.v<150);
+      if(best){growth=best.v;growthLabel=best.l;}
+    }
+    w('Verwendetes Wachstum: '+growthLabel+' = '+(growth?growth.toFixed(2):'null'), growth?'g':'r');
+    if(pe&&growth&&growth>0){
+      const peg=pe/growth;
+      w('=> Berechnetes PEG = '+pe.toFixed(1)+' / '+growth.toFixed(1)+' = '+peg.toFixed(2), peg<3?'g':peg<5?'y':'r');
+    } else {
+      w('=> PEG nicht berechenbar','r');
+    }
+
+    sep('52W MOMENTUM');
+    const hi=m['52WeekHigh'],lo=m['52WeekLow'];
+    const q2=await get('quote?symbol='+sym);
+    const c=q2.c;
+    if(hi&&lo&&c&&hi!==lo){
+      const mom=((c-lo)/(hi-lo))*100;
+      w('Kurs: '+c+' | Low: '+lo+' | High: '+hi,'b');
+      w('=> Momentum: '+mom.toFixed(1)+'%', mom>20?'g':'r');
+    } else {
+      w('Momentum nicht berechenbar','r');
+    }
+
+  }catch(e){w('Fehler: '+e.message,'r');}
+  w('');w('=== FERTIG ===','g');
+}
+</script>
+</body>
+</html>
